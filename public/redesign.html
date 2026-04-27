@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CallTrack — Premium Dashboard Redesign</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* ─── Design Tokens ─── */
+        :root {
+            --bg-body: #0E0E10;
+            --bg-sidebar: #141416;
+            --bg-card: #1C1C1F;
+            --border-color: rgba(255, 255, 255, 0.07);
+            --accent-blue: #4F8EF7;
+            --text-primary: #F0F0F0;
+            --text-muted: #6B6B7A;
+            --text-success: #10b981;
+            --text-warning: #f59e0b;
+            --sidebar-width: 260px;
+            --gap: 24px;
+            --radius: 12px;
+            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* ─── Reset & Global ─── */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 13px;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 { color: var(--text-primary); font-weight: 500; }
+        p { color: var(--text-muted); }
+
+        /* ─── Sidebar ─── */
+        aside {
+            width: var(--sidebar-width);
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            padding: 24px 16px;
+            z-index: 100;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            padding: 0 12px 32px;
+            color: var(--accent-blue);
+        }
+
+        .nav-list { list-style: none; flex: 1; }
+        .nav-item { margin-bottom: 4px; }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            text-decoration: none;
+            color: var(--text-muted);
+            border-radius: 8px;
+            font-weight: 500;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .nav-link:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.03);
+        }
+
+        .nav-link.active {
+            color: var(--text-primary);
+            background-color: rgba(79, 142, 247, 0.1);
+        }
+
+        .nav-link.active::before {
+            content: "";
+            position: absolute;
+            left: -16px;
+            top: 8px;
+            bottom: 8px;
+            width: 3px;
+            background-color: var(--accent-blue);
+            border-radius: 0 4px 4px 0;
+        }
+
+        .user-profile {
+            border-top: 1px solid var(--border-color);
+            padding-top: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-left: 8px;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            background-color: var(--accent-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 11px;
+            color: #fff;
+        }
+
+        .user-info { overflow: hidden; }
+        .user-name { font-size: 13px; font-weight: 500; display: block; margin-bottom: 2px; }
+        .user-email { font-size: 11px; color: var(--text-muted); display: block; white-space: nowrap; text-overflow: ellipsis; }
+
+        /* ─── Main Content ─── */
+        main {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 40px 48px;
+            max-width: 1400px;
+        }
+
+        header { margin-bottom: 40px; }
+        header h1 { font-size: 24px; margin-bottom: 4px; }
+        header p { font-size: 14px; }
+
+        /* ─── Grid Layout ─── */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--gap);
+        }
+
+        /* ─── Stat Cards ─── */
+        .stat-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px;
+            position: relative;
+            transition: var(--transition);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(79, 142, 247, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .stat-label {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .stat-icon {
+            position: absolute;
+            top: 24px;
+            right: 24px;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.9;
+        }
+
+        /* ─── Charts ─── */
+        .chart-row {
+            grid-column: span 4;
+            display: grid;
+            grid-template-columns: 1.8fr 1.2fr;
+            gap: var(--gap);
+            margin-top: var(--gap);
+        }
+
+        .chart-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 28px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .chart-title { font-size: 15px; font-weight: 500; }
+
+        /* ─── Follow-ups Table ─── */
+        .content-row {
+            grid-column: span 4;
+            display: grid;
+            grid-template-columns: 1.8fr 1.2fr;
+            gap: var(--gap);
+            margin-top: var(--gap);
+        }
+
+        .section-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 28px;
+        }
+
+        .followup-list { margin-top: 16px; }
+
+        .followup-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .followup-row:last-child { border-bottom: none; }
+
+        .f-initials {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .f-details { flex: 1; min-width: 0; }
+        .f-name { font-size: 14px; font-weight: 500; margin-bottom: 2px; display: block; }
+        .f-time { font-size: 12px; color: var(--text-muted); }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-pending { background-color: rgba(245, 158, 11, 0.1); color: var(--text-warning); }
+        .badge-done { background-color: rgba(16, 185, 129, 0.1); color: var(--text-success); }
+
+        /* ─── Empty State ─── */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 48px;
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius);
+            text-align: center;
+        }
+
+        .empty-icon {
+            font-size: 32px;
+            margin-bottom: 16px;
+            opacity: 0.2;
+        }
+
+        .empty-state p { max-width: 240px; margin-bottom: 24px; line-height: 1.5; }
+
+        .btn-primary {
+            background-color: var(--accent-blue);
+            color: #fff;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-primary:hover {
+            background-color: #3b76d1;
+            transform: translateY(-1px);
+        }
+
+        /* ─── SVG Icons Placeholder ─── */
+        .icon { width: 20px; height: 20px; fill: currentColor; }
+
+    </style>
+</head>
+<body>
+
+    <aside>
+        <div class="logo">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+            CallTrack
+        </div>
+        <ul class="nav-list">
+            <li class="nav-item">
+                <a href="#" class="nav-link active">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                    Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19c-.54 0-1 .45-1 .99 0 9.39 7.61 17 17 17 .54 0 .99-.45.99-.99v-3.69c0-.54-.45-.99-.99-.99z"/></svg>
+                    Calls
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+                    Follow-ups
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="#" class="nav-link">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                    Notes
+                </a>
+            </li>
+        </ul>
+        <div class="user-profile">
+            <div class="avatar">HM</div>
+            <div class="user-info">
+                <span class="user-name">Haseeb Mir</span>
+                <span class="user-email">haseeb@calltrack.io</span>
+            </div>
+        </div>
+    </aside>
+
+    <main>
+        <header>
+            <h1>Dashboard Overview</h1>
+            <p>Welcome back, Haseeb. Here's what's happening with your calls today.</p>
+        </header>
+
+        <div class="dashboard-grid">
+            <!-- Stat Cards -->
+            <div class="stat-card">
+                <span class="stat-label">Total Calls</span>
+                <div class="stat-value">1,284</div>
+                <div class="stat-icon" style="background: rgba(79, 142, 247, 0.1); color: var(--accent-blue);">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-.99-.99H4.19c-.54 0-1 .45-1 .99 0 9.39 7.61 17 17 17 .54 0 .99-.45.99-.99v-3.69c0-.54-.45-.99-.99-.99z"/></svg>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">This Sprint</span>
+                <div class="stat-value">342</div>
+                <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--text-success);">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></svg>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">Pending Follow-ups</span>
+                <div class="stat-value">18</div>
+                <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: var(--text-warning);">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <span class="stat-label">Completion Rate</span>
+                <div class="stat-value">94.2%</div>
+                <div class="stat-icon" style="background: rgba(139, 92, 246, 0.1); color: #8b5cf6;">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+                </div>
+            </div>
+
+            <!-- Chart Row -->
+            <div class="chart-row">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Daily Call Trend (Last 30 Days)</h3>
+                    </div>
+                    <canvas id="trendChart" height="260"></canvas>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Calls per Sprint</h3>
+                    </div>
+                    <canvas id="sprintChart" height="260"></canvas>
+                </div>
+            </div>
+
+            <!-- Content Row -->
+            <div class="content-row">
+                <!-- Upcoming Follow-ups -->
+                <div class="section-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Upcoming Follow-ups</h3>
+                        <a href="#" style="color: var(--accent-blue); text-decoration: none; font-size: 12px;">View All</a>
+                    </div>
+                    <div class="followup-list">
+                        <div class="followup-row">
+                            <div class="f-initials">JD</div>
+                            <div class="f-details">
+                                <span class="f-name">John Doe</span>
+                                <span class="f-time">in 2 hours</span>
+                            </div>
+                            <span class="badge badge-pending">Pending</span>
+                        </div>
+                        <div class="followup-row">
+                            <div class="f-initials">SK</div>
+                            <div class="f-details">
+                                <span class="f-name">Sarah Kim</span>
+                                <span class="f-time">in 5 hours</span>
+                            </div>
+                            <span class="badge badge-pending">Pending</span>
+                        </div>
+                        <div class="followup-row">
+                            <div class="f-initials">MB</div>
+                            <div class="f-details">
+                                <span class="f-name">Michael Brown</span>
+                                <span class="f-time">Completed 1h ago</span>
+                            </div>
+                            <span class="badge badge-done">Done</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div class="section-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Active Sprint</h3>
+                    </div>
+                    <div class="empty-state">
+                        <div class="empty-icon">📅</div>
+                        <p>You don't have an active sprint. Start one to track your team's progress.</p>
+                        <button class="btn-primary">Create New Sprint</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Global Chart Defaults
+        Chart.defaults.color = '#6B6B7A';
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.font.size = 11;
+
+        // Trend Chart
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        const gradient = trendCtx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(79, 142, 247, 0.2)');
+        gradient.addColorStop(1, 'rgba(79, 142, 247, 0)');
+
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: ['Apr 1', 'Apr 5', 'Apr 10', 'Apr 15', 'Apr 20', 'Apr 25', 'Apr 30'],
+                datasets: [{
+                    label: 'Calls',
+                    data: [120, 190, 150, 220, 180, 260, 210],
+                    borderColor: '#4F8EF7',
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: '#4F8EF7',
+                    fill: true,
+                    backgroundColor: gradient,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false },
+                        ticks: { padding: 10 }
+                    },
+                    x: {
+                        grid: { display: false, drawBorder: false },
+                        ticks: { padding: 10 }
+                    }
+                }
+            }
+        });
+
+        // Sprint Chart
+        const sprintCtx = document.getElementById('sprintChart').getContext('2d');
+        new Chart(sprintCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Sprint 12', 'Sprint 13', 'Sprint 14', 'Sprint 15', 'Sprint 16'],
+                datasets: [{
+                    label: 'Calls',
+                    data: [420, 380, 510, 460, 342],
+                    backgroundColor: '#4F8EF7',
+                    borderRadius: 6,
+                    maxBarThickness: 32
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.05)', drawBorder: false },
+                        ticks: { padding: 10 }
+                    },
+                    x: {
+                        grid: { display: false, drawBorder: false },
+                        ticks: { padding: 10 }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

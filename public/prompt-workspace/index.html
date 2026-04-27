@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt Studio — AI Prompt Engineering Workspace</title>
+  <meta name="description" content="A professional prompt engineering workspace for crafting, testing, and iterating on AI prompts." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚡</text></svg>" />
+</head>
+<body>
+
+<div class="app" id="app">
+  <!-- ═══════ SIDEBAR ═══════ -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">⚡</div>
+        <h1>Prompt Studio</h1>
+        <span class="version">v1.0</span>
+      </div>
+    </div>
+
+    <div class="sidebar-content">
+      <!-- Prompt Library -->
+      <div class="section">
+        <div class="section-title">Prompt Library</div>
+        <div id="prompt-library">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+
+      <!-- Parameters -->
+      <div class="section">
+        <div class="section-title">Parameters</div>
+
+        <div class="param-group">
+          <div class="param-label">
+            <span>Temperature</span>
+            <span class="param-value" id="temp-value">0.70</span>
+          </div>
+          <input type="range" id="temperature" min="0" max="2" step="0.01" value="0.70" />
+        </div>
+
+        <div class="param-group">
+          <div class="param-label">
+            <span>Max Tokens</span>
+            <span class="param-value" id="tokens-value">2048</span>
+          </div>
+          <input type="range" id="max-tokens" min="64" max="8192" step="64" value="2048" />
+        </div>
+
+        <div class="param-group">
+          <div class="param-label">
+            <span>Top P</span>
+            <span class="param-value" id="topp-value">0.95</span>
+          </div>
+          <input type="range" id="top-p" min="0" max="1" step="0.01" value="0.95" />
+        </div>
+
+        <div class="param-group">
+          <div class="param-label">
+            <span>Model</span>
+            <span class="param-value" id="model-value" style="font-size:10px;">claude-4-sonnet</span>
+          </div>
+          <select id="model-select" style="width:100%;background:var(--bg-elevated);color:var(--text-primary);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 10px;font-size:12px;font-family:inherit;outline:none;cursor:pointer;">
+            <option value="claude-4-sonnet">Claude 4 Sonnet</option>
+            <option value="claude-4-opus">Claude 4 Opus</option>
+            <option value="claude-3.5-sonnet">Claude 3.5 Sonnet</option>
+            <option value="gpt-4o">GPT-4o</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Run History -->
+      <div class="section">
+        <div class="section-title">Run History</div>
+        <div id="run-history">
+          <div class="history-empty">No runs yet. Start a conversation!</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═══════ MAIN CANVAS ═══════ -->
+  <div class="main">
+    <!-- System Prompt -->
+    <div class="system-prompt-section" id="sp-section">
+      <div class="sp-header">
+        <h2>
+          <span class="sp-icon">🔧</span>
+          System Prompt
+        </h2>
+        <button class="sp-collapse-btn" id="sp-toggle" onclick="toggleSystemPrompt()">Collapse</button>
+      </div>
+      <textarea
+        class="system-prompt-textarea"
+        id="system-prompt"
+        placeholder="You are a helpful AI assistant..."
+        spellcheck="false"
+      >You are a helpful, harmless, and honest AI assistant. You provide clear, concise, and accurate responses.</textarea>
+    </div>
+
+    <!-- Conversation Thread -->
+    <div class="conversation" id="conversation">
+      <div class="conv-empty" id="conv-empty">
+        <div class="conv-empty-icon">💬</div>
+        <h3>Start a conversation</h3>
+        <p>Type a message below or pick a prompt from the library</p>
+      </div>
+    </div>
+
+    <!-- Input Bar -->
+    <div class="input-bar">
+      <div class="input-row">
+        <div class="input-wrapper">
+          <textarea
+            class="input-textarea"
+            id="user-input"
+            placeholder="Type your message…"
+            rows="1"
+            spellcheck="false"
+          ></textarea>
+          <div class="input-hint">
+            <span>Press Shift + Enter for new line</span>
+            <span class="token-badge">
+              <span class="token-dot"></span>
+              <span id="token-estimate">~0 tokens</span>
+            </span>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-secondary" onclick="addMessage()" title="Add without running">+ Add</button>
+          <button class="btn btn-primary" onclick="runConversation()" id="run-btn">
+            <span>▶</span> Run
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
